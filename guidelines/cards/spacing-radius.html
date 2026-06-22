@@ -1,0 +1,17 @@
+<!-- @dsCard group="Spacing" viewport="700x160" name="Radius scale" subtitle="From controls (--r-md) to cards (--r-lg) to pills" -->
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<style>
+  body{margin:0;background:var(--surface-card);padding:24px;font-family:var(--font-sans);display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+  .col{text-align:center}
+  .box{width:72px;height:72px;background:var(--brand-50);border:1.5px solid var(--brand-300)}
+  .lbl{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);margin-top:8px}
+</style></head>
+<body class="bk">
+  <div class="col"><div class="box" style="border-radius:var(--r-xs)"></div><div class="lbl">xs · 6</div></div>
+  <div class="col"><div class="box" style="border-radius:var(--r-sm)"></div><div class="lbl">sm · 10</div></div>
+  <div class="col"><div class="box" style="border-radius:var(--r-md)"></div><div class="lbl">md · 14 (control)</div></div>
+  <div class="col"><div class="box" style="border-radius:var(--r-lg)"></div><div class="lbl">lg · 20 (card)</div></div>
+  <div class="col"><div class="box" style="border-radius:var(--r-xl)"></div><div class="lbl">xl · 28</div></div>
+  <div class="col"><div class="box" style="border-radius:var(--r-full)"></div><div class="lbl">full (pill)</div></div>
+</body></html>

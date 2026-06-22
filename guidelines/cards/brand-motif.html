@@ -1,0 +1,35 @@
+<!-- @dsCard group="Brand" viewport="700x190" name="Dot motif & states" subtitle="Compounding dots + hover / press / done behaviors" -->
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<style>
+  body{margin:0;background:var(--surface-card);padding:24px;font-family:var(--font-sans);display:flex;gap:30px;align-items:center;flex-wrap:wrap}
+  .block{display:flex;flex-direction:column;gap:8px}
+  .cap{font-size:11px;color:var(--text-muted);letter-spacing:.04em}
+  .dots{display:flex;align-items:flex-end;gap:7px;height:46px}
+  .d{border-radius:var(--r-full);background:var(--brand-500)}
+  .pillrow{display:flex;gap:10px}
+  .pill{font-size:13px;font-weight:600;padding:8px 14px;border-radius:var(--r-full);border:1.5px solid var(--border-strong);color:var(--text-body);background:var(--surface-card)}
+  .pill.hover{background:var(--surface-sunken)}
+  .pill.press{transform:scale(.95);background:var(--surface-sunken)}
+  .pill.done{background:var(--positive);border-color:var(--positive);color:#fff}
+</style></head>
+<body class="bk">
+  <div class="block">
+    <div class="dots">
+      <span class="d" style="width:8px;height:8px;opacity:.45"></span>
+      <span class="d" style="width:13px;height:13px;opacity:.6"></span>
+      <span class="d" style="width:19px;height:19px;opacity:.78"></span>
+      <span class="d" style="width:27px;height:27px;background:var(--spark-500)"></span>
+    </div>
+    <div class="cap">Compounding — 1% better each day</div>
+  </div>
+  <div class="block">
+    <div class="pillrow">
+      <span class="pill">Rest</span>
+      <span class="pill hover">Hover</span>
+      <span class="pill press">Press</span>
+      <span class="pill done">✓ Done</span>
+    </div>
+    <div class="cap">Toggle states: rest · hover · press · done</div>
+  </div>
+</body></html>

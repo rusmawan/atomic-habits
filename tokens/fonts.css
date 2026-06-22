@@ -1,0 +1,8 @@
+/* Fonts — Ban Kota
+   NOTE: Ban Kota had no brand fonts, so these are Google Fonts substitutions
+   chosen to fit the premium + playful + technical direction. Swap freely if you
+   license brand faces. Loaded from the Google Fonts CDN (requires network).
+   - Bricolage Grotesque  → display / headings (characterful, modern grotesque)
+   - Plus Jakarta Sans    → body / UI (clean, friendly, premium)
+   - JetBrains Mono       → numerals, streaks, technical labels */
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..600&family=JetBrains+Mono:wght@400..700&display=swap");

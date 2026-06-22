@@ -1,0 +1,111 @@
+/* Colors — Ban Kota
+   The palette echoes the "Atomic Habits" colored-dot motif: a warm paper base,
+   deep ink, one confident brand cobalt, and three semantic accents —
+   BUILD (green, good habits), BREAK (clay, bad habits), SPARK (amber, streaks). */
+:root {
+  /* ── Base ramps ───────────────────────────────────────── */
+  --ink-900: #18171b;
+  --ink-700: #38363f;
+  --ink-500: #6b6873;
+  --ink-400: #918e9a;
+  --ink-300: #c8c5ce; /* strong borders */
+  --ink-200: #e5e2e9; /* subtle borders */
+  --ink-100: #f0eef2; /* sunken surface */
+  --paper:   #f7f5f0; /* warm app background */
+  --white:   #ffffff;
+
+  /* Brand cobalt */
+  --brand-50:  #eef1ff;
+  --brand-100: #dbe1ff;
+  --brand-300: #94a4ff;
+  --brand-500: #3a5bff;
+  --brand-600: #2c46d6;
+  --brand-700: #2236a8;
+
+  /* BUILD — good habits (green) */
+  --build-50:  #e7f7ef;
+  --build-100: #c4ecd8;
+  --build-500: #1fa971;
+  --build-600: #168a5c;
+  --build-700: #0f6e49;
+
+  /* BREAK — bad habits (clay/coral) */
+  --break-50:  #fcefe9;
+  --break-100: #f7d6c8;
+  --break-500: #e0603e;
+  --break-600: #c44a2b;
+  --break-700: #9e3a20;
+
+  /* SPARK — streaks / energy (amber) */
+  --spark-50:  #fef3e0;
+  --spark-100: #fbe0b4;
+  --spark-500: #f4a52a;
+  --spark-600: #db8c12;
+  --spark-700: #b06d06;
+
+  /* ── Semantic aliases (light, default) ───────────────────── */
+  --text-strong:  var(--ink-900);
+  --text-body:    var(--ink-700);
+  --text-muted:   var(--ink-500);
+  --text-faint:   var(--ink-400);
+  --text-on-brand:#ffffff;
+
+  --surface-app:    var(--paper);
+  --surface-card:   var(--white);
+  --surface-sunken: var(--ink-100);
+  --surface-overlay:#ffffff;
+  --scrim: rgba(24, 23, 27, 0.42);
+
+  --border-subtle: var(--ink-200);
+  --border-strong: var(--ink-300);
+
+  --accent:       var(--brand-500);
+  --accent-hover: var(--brand-600);
+  --accent-soft:  var(--brand-50);
+
+  --positive:      var(--build-500);
+  --positive-hover:var(--build-600);
+  --positive-soft: var(--build-50);
+
+  --reduce:      var(--break-500);
+  --reduce-hover:var(--break-600);
+  --reduce-soft: var(--break-50);
+
+  --streak:      var(--spark-500);
+  --streak-soft: var(--spark-50);
+
+  --focus-ring: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* ── Dark theme ──────────────────────────────────────────── */
+[data-theme="dark"] {
+  --text-strong:  #f4f2f7;
+  --text-body:    #cbc8d3;
+  --text-muted:   #918e9a;
+  --text-faint:   #6b6873;
+  --text-on-brand:#ffffff;
+
+  --surface-app:    #131217;
+  --surface-card:   #1c1b22;
+  --surface-sunken: #232229;
+  --surface-overlay:#22212a;
+  --scrim: rgba(0, 0, 0, 0.6);
+
+  --border-subtle: #2c2b33;
+  --border-strong: #3a3942;
+
+  --accent:       #5e78ff;
+  --accent-hover: #7589ff;
+  --accent-soft:  #1e2347;
+
+  --positive:      #2bc587;
+  --positive-hover:#46d59a;
+  --positive-soft: #122b22;
+
+  --reduce:      #f0795a;
+  --reduce-hover:#f59177;
+  --reduce-soft: #2e1a14;
+
+  --streak:      #f9b54a;
+  --streak-soft: #2c2110;
+}

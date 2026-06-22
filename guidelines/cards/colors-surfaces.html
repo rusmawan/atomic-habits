@@ -1,0 +1,33 @@
+<!-- @dsCard group="Colors" viewport="700x170" name="Surfaces & text" subtitle="Semantic surface + text roles, light and dark" -->
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<style>
+  body{margin:0;font-family:var(--font-sans)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:0}
+  .pane{padding:22px}
+  .card{background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--r-md);padding:16px;box-shadow:var(--shadow-sm)}
+  .strong{color:var(--text-strong);font-weight:700;font-size:16px}
+  .body{color:var(--text-body);font-size:13px;margin-top:3px}
+  .muted{color:var(--text-muted);font-size:12px;margin-top:2px}
+  .tag{display:inline-block;margin-top:10px;font-size:11px;font-family:var(--font-mono);color:var(--text-muted)}
+</style></head>
+<body>
+  <div class="grid">
+    <div class="pane bk" style="background:var(--surface-app)">
+      <div class="card">
+        <div class="strong">Light surface</div>
+        <div class="body">Body text on a raised card.</div>
+        <div class="muted">Muted helper / metadata.</div>
+        <div class="tag">--surface-card</div>
+      </div>
+    </div>
+    <div class="pane bk" data-theme="dark" style="background:var(--surface-app)">
+      <div class="card">
+        <div class="strong">Dark surface</div>
+        <div class="body">Body text on a raised card.</div>
+        <div class="muted">Muted helper / metadata.</div>
+        <div class="tag">[data-theme="dark"]</div>
+      </div>
+    </div>
+  </div>
+</body></html>

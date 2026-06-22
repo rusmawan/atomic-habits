@@ -1,0 +1,23 @@
+/* Shadow — Ban Kota. Soft, warm-tinted, low-spread. Never harsh black. */
+:root {
+  --shadow-xs: 0 1px 2px rgba(24, 23, 27, 0.06);
+  --shadow-sm: 0 1px 2px rgba(24, 23, 27, 0.06), 0 1px 3px rgba(24, 23, 27, 0.05);
+  --shadow-md: 0 4px 12px rgba(24, 23, 27, 0.07), 0 2px 4px rgba(24, 23, 27, 0.04);
+  --shadow-lg: 0 12px 32px rgba(24, 23, 27, 0.10), 0 4px 8px rgba(24, 23, 27, 0.05);
+  --shadow-pop: 0 28px 64px rgba(24, 23, 27, 0.18), 0 8px 16px rgba(24, 23, 27, 0.08);
+
+  /* Colored glows for emphasis (used sparingly) */
+  --glow-build: 0 6px 20px color-mix(in srgb, var(--positive) 28%, transparent);
+  --glow-streak: 0 6px 18px color-mix(in srgb, var(--streak) 34%, transparent);
+
+  /* Inner ring for inset / selected states */
+  --ring-inset: inset 0 0 0 1.5px var(--border-strong);
+}
+
+[data-theme="dark"] {
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.55);
+  --shadow-pop: 0 28px 64px rgba(0, 0, 0, 0.65);
+}
