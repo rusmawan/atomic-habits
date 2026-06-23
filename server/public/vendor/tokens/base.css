@@ -1,0 +1,39 @@
+/* Base — Ban Kota. Minimal element resets that lean on the tokens.
+   Scoped to opt-in via the .bk class so it never fights a consumer's reset.
+   Apply .bk to <body> (or a root wrapper) to inherit the brand defaults. */
+.bk {
+  font-family: var(--body-font);
+  font-weight: var(--body-weight);
+  font-size: var(--text-base);
+  line-height: var(--lh-normal);
+  color: var(--text-body);
+  background: var(--surface-app);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.bk h1, .bk h2, .bk h3, .bk h4 {
+  font-family: var(--heading-font);
+  color: var(--text-strong);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--ls-snug);
+  line-height: var(--lh-snug);
+  margin: 0;
+}
+
+.bk :where(button, input, select, textarea) { font: inherit; }
+
+.bk ::selection { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+
+/* Numerals / streak counts pick up the mono face. */
+.bk .bk-num { font-family: var(--numeral-font); font-feature-settings: "tnum" 1; }
+
+/* Uppercase eyebrow label */
+.bk .bk-eyebrow {
+  font-family: var(--label-font);
+  font-weight: var(--fw-bold);
+  font-size: var(--text-xs);
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}

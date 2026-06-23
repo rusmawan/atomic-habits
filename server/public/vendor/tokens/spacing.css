@@ -1,0 +1,25 @@
+/* Spacing — Ban Kota. 4px base grid. */
+:root {
+  --s-0: 0;        /* @kind spacing */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 28px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-14: 56px;
+  --s-16: 64px;
+  --s-20: 80px;
+  --s-24: 96px;
+
+  /* Semantic */
+  --gap-card: var(--s-4);        /* between cards in a list */
+  --pad-card: var(--s-5);        /* inside a card */
+  --pad-section: var(--s-8);     /* section vertical rhythm */
+  --page-max: 1180px;            /* dashboard content max width */
+  --rail-w: 256px;               /* dashboard sidebar width */
+}

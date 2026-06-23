@@ -1,0 +1,20 @@
+# dependencies & runtime data
+server/node_modules/
+server/data/
+*.db
+*.db-shm
+*.db-wal
+
+# generated frontend assets (rebuilt by `npm run build` and in the Docker build)
+server/public/index.html
+server/public/bundle-*.js
+server/public/app-*.css
+server/public/vendor/react.production.min.js
+server/public/vendor/react-dom.production.min.js
+
+# real k8s secret (use k8s/secret.example.yaml as the template)
+k8s/secret.yaml
+
+# misc
+*.log
+.DS_Store

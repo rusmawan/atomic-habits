@@ -1,0 +1,204 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: atomic-habits
+  labels:
+    app.kubernetes.io/part-of: atomic-habits
+---
+# NOTE: the `atomic-habits-auth` Secret (jwt-secret, admin-email, admin-password,
+# admin-name) is intentionally NOT in this file — keep credentials out of git.
+# Create it once from the template:  kubectl apply -f k8s/secret.example.yaml
+# (after filling in real values). The Deployment below references it via secretKeyRef.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: atomic-habits-data
+  namespace: atomic-habits
+  labels:
+    app.kubernetes.io/name: atomic-habits
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: atomic-habits-backups
+  namespace: atomic-habits
+  labels:
+    app.kubernetes.io/name: atomic-habits
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: atomic-habits
+  namespace: atomic-habits
+  labels:
+    app.kubernetes.io/name: atomic-habits
+    app.kubernetes.io/part-of: atomic-habits
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate            # single RWO volume → avoid 2 pods mounting at once
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: atomic-habits
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: atomic-habits
+        app.kubernetes.io/part-of: atomic-habits
+    spec:
+      securityContext:
+        fsGroup: 1000          # node user in image → can write /data
+      containers:
+        - name: atomic-habits
+          image: localhost/atomic-habits:0.2.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PORT
+              value: "8080"
+            - name: DATA_DIR
+              value: /data
+            - name: NODE_ENV
+              value: production
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: { name: atomic-habits-auth, key: jwt-secret }
+            - name: ADMIN_EMAIL
+              valueFrom:
+                secretKeyRef: { name: atomic-habits-auth, key: admin-email }
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: atomic-habits-auth, key: admin-password }
+            - name: ADMIN_NAME
+              valueFrom:
+                secretKeyRef: { name: atomic-habits-auth, key: admin-name }
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests: { cpu: "25m", memory: "64Mi" }
+            limits:   { cpu: "250m", memory: "256Mi" }
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: atomic-habits-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: atomic-habits
+  namespace: atomic-habits
+  labels:
+    app.kubernetes.io/name: atomic-habits
+spec:
+  selector:
+    app.kubernetes.io/name: atomic-habits
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: atomic-habits
+  namespace: atomic-habits
+  labels:
+    app.kubernetes.io/name: atomic-habits
+    app.kubernetes.io/part-of: atomic-habits
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: atomic-habits.wheelscities.online
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: atomic-habits
+                port:
+                  name: http
+  tls:
+    - hosts:
+        - atomic-habits.wheelscities.online
+      secretName: atomic-habits-wheelscities-online-tls
+---
+# Daily SQLite backup. Reuses the app image (has better-sqlite3) to take a
+# consistent .backup snapshot to the backups PVC, keeping the last 14.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: atomic-habits-backup
+  namespace: atomic-habits
+  labels:
+    app.kubernetes.io/name: atomic-habits
+spec:
+  schedule: "17 2 * * *"            # 02:17 daily
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            fsGroup: 1000
+          containers:
+            - name: backup
+              image: localhost/atomic-habits:0.2.0
+              imagePullPolicy: IfNotPresent
+              workingDir: /app
+              command:
+                - node
+                - -e
+                - |
+                  const Database = require("better-sqlite3");
+                  const fs = require("fs");
+                  const db = new Database("/data/bankota.db", { readonly: true });
+                  const ts = new Date().toISOString().replace(/[:.]/g, "-");
+                  const out = `/backup/bankota-${ts}.db`;
+                  db.backup(out).then(() => {
+                    const keep = 14;
+                    const files = fs.readdirSync("/backup").filter(f => f.endsWith(".db")).sort();
+                    while (files.length > keep) fs.unlinkSync("/backup/" + files.shift());
+                    console.log("backup ok ->", out);
+                    process.exit(0);
+                  }).catch(e => { console.error(e); process.exit(1); });
+              volumeMounts:
+                - { name: data, mountPath: /data }
+                - { name: backup, mountPath: /backup }
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: atomic-habits-data
+            - name: backup
+              persistentVolumeClaim:
+                claimName: atomic-habits-backups

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#3a5bff" />
+<title>Ban Kota — Habit Tracker</title>
+<meta name="description" content="Build good habits, break bad ones. One small win at a time." />
+<link rel="icon" href="/vendor/assets/logo-mark.svg" />
+<link rel="stylesheet" href="/vendor/styles.css" />
+<link rel="stylesheet" href="{{APPCSS}}" />
+<script src="/vendor/react.production.min.js"></script>
+<script src="/vendor/react-dom.production.min.js"></script>
+<script src="/vendor/_ds_bundle.js"></script>
+<style>
+  html, body { margin: 0; padding: 0; background: var(--surface-app, #f7f5f0); }
+  #root { min-height: 100vh; }
+  .bk-center { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  .bk-spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--border-subtle); border-top-color: var(--brand-500); animation: bkspin .7s linear infinite; }
+  @keyframes bkspin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .bk-spinner { animation: none; } }
+</style>
+</head>
+<body class="bk">
+<div id="root"><div class="bk-center"><div class="bk-spinner"></div></div></div>
+<script src="{{BUNDLE}}"></script>
+</body>
+</html>

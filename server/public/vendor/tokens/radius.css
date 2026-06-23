@@ -1,0 +1,14 @@
+/* Radius — Ban Kota. Friendly, rounded, premium. */
+:root {
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-2xl: 36px;
+  --r-full: 999px;
+
+  --r-card: var(--r-lg);
+  --r-control: var(--r-md);
+  --r-pill: var(--r-full);
+}
