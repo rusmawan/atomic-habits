@@ -36,6 +36,19 @@ function client() {
     return { status: res.status, data };
   };
 }
+async function adminClient() {
+  const c = client();
+  await c("/api/auth/login", { method: "POST", body: { email: "admin@bankota.app", password: "adminpass1" } });
+  return c;
+}
+// create a user via the admin endpoint, return a client logged in as them
+async function makeUser(email, name = "User", password = "secret1", role = "user") {
+  const admin = await adminClient();
+  await admin("/api/admin/users", { method: "POST", body: { email, name, password, role } });
+  const c = client();
+  await c("/api/auth/login", { method: "POST", body: { email, password } });
+  return c;
+}
 
 test("health", async () => {
   const c = client();
@@ -44,11 +57,14 @@ test("health", async () => {
   assert.equal(data.ok, true);
 });
 
-test("register + me + a user has no habits initially", async () => {
+test("public self-registration is disabled", async () => {
   const c = client();
-  const reg = await c("/api/auth/register", { method: "POST", body: { email: "u1@x.com", name: "Uma", password: "secret1" } });
-  assert.equal(reg.status, 201);
-  assert.equal(reg.data.user.role, "user");
+  const r = await c("/api/auth/register", { method: "POST", body: { email: "nope@x.com", name: "No", password: "secret1" } });
+  assert.equal(r.status, 403);
+});
+
+test("admin-created user has no habits initially", async () => {
+  const c = await makeUser("u1@x.com", "Uma");
   const me = await c("/api/auth/me");
   assert.equal(me.data.user.email, "u1@x.com");
   const h = await c("/api/habits");
@@ -57,23 +73,19 @@ test("register + me + a user has no habits initially", async () => {
 });
 
 test("non-admin is blocked from admin routes", async () => {
-  const c = client();
-  await c("/api/auth/register", { method: "POST", body: { email: "u2@x.com", name: "Two", password: "secret1" } });
+  const c = await makeUser("u2@x.com", "Two");
   const r = await c("/api/admin/habits");
   assert.equal(r.status, 403);
 });
 
 test("admin assigns 'everyone' habit → user sees it; toggle builds a streak", async () => {
-  const admin = client();
-  const login = await admin("/api/auth/login", { method: "POST", body: { email: "admin@bankota.app", password: "adminpass1" } });
-  assert.equal(login.status, 200);
+  const admin = await adminClient();
   const created = await admin("/api/admin/habits", { method: "POST", body: { type: "build", title: "Read", category: "Focus", icon: "BookOpen", scope: "all" } });
   assert.equal(created.status, 201);
   assert.equal(created.data.habit.scope, "all");
   const habitId = created.data.habit.id;
 
-  const user = client();
-  await user("/api/auth/login", { method: "POST", body: { email: "u1@x.com", password: "secret1" } });
+  const user = await makeUser("reader@x.com", "Reader");
   const seen = await user("/api/habits");
   assert.equal(seen.data.good.length, 1, "everyone-scoped habit is visible");
   assert.equal(seen.data.good[0].doneToday, false);
@@ -88,70 +100,73 @@ test("admin assigns 'everyone' habit → user sees it; toggle builds a streak", 
 });
 
 test("assigned-scope habit only reaches picked users", async () => {
-  const admin = client();
-  await admin("/api/auth/login", { method: "POST", body: { email: "admin@bankota.app", password: "adminpass1" } });
+  const u1 = await makeUser("pick1@x.com", "Pick One");
+  await makeUser("pick2@x.com", "Pick Two");
+  const admin = await adminClient();
   const users = await admin("/api/admin/users");
-  const u1 = users.data.users.find((u) => u.email === "u1@x.com");
-  const created = await admin("/api/admin/habits", { method: "POST", body: { type: "break", title: "No sugar", icon: "Cookie", scope: "assigned", userIds: [u1.id] } });
+  const target = users.data.users.find((u) => u.email === "pick1@x.com");
+  const created = await admin("/api/admin/habits", { method: "POST", body: { type: "break", title: "No sugar", icon: "Cookie", scope: "assigned", userIds: [target.id] } });
   const hid = created.data.habit.id;
 
-  const user1 = client();
-  await user1("/api/auth/login", { method: "POST", body: { email: "u1@x.com", password: "secret1" } });
-  const v1 = await user1("/api/habits");
-  assert.ok(v1.data.bad.find((h) => h.id === hid), "u1 sees assigned habit");
+  const v1 = await u1("/api/habits");
+  assert.ok(v1.data.bad.find((h) => h.id === hid), "pick1 sees assigned habit");
 
-  const user2 = client();
-  await user2("/api/auth/login", { method: "POST", body: { email: "u2@x.com", password: "secret1" } });
-  const v2 = await user2("/api/habits");
-  assert.ok(!v2.data.bad.find((h) => h.id === hid), "u2 does NOT see it");
-  // u2 cannot toggle a habit not assigned to them
-  const blocked = await user2(`/api/habits/${hid}/toggle`, { method: "POST", body: {} });
+  const u2 = client();
+  await u2("/api/auth/login", { method: "POST", body: { email: "pick2@x.com", password: "secret1" } });
+  const v2 = await u2("/api/habits");
+  assert.ok(!v2.data.bad.find((h) => h.id === hid), "pick2 does NOT see it");
+  const blocked = await u2(`/api/habits/${hid}/toggle`, { method: "POST", body: {} });
   assert.equal(blocked.status, 404);
 });
 
 test("change password then log in with the new one", async () => {
-  const c = client();
-  await c("/api/auth/register", { method: "POST", body: { email: "u3@x.com", name: "Three", password: "secret1" } });
+  const c = await makeUser("pw@x.com", "Pw");
   const bad = await c("/api/auth/change-password", { method: "POST", body: { current: "wrong", next: "newpass1" } });
   assert.equal(bad.status, 403);
   const ok = await c("/api/auth/change-password", { method: "POST", body: { current: "secret1", next: "newpass1" } });
   assert.equal(ok.status, 200);
   const relog = client();
-  const r = await relog("/api/auth/login", { method: "POST", body: { email: "u3@x.com", password: "newpass1" } });
+  const r = await relog("/api/auth/login", { method: "POST", body: { email: "pw@x.com", password: "newpass1" } });
   assert.equal(r.status, 200);
 });
 
 test("delete own account", async () => {
-  const c = client();
-  await c("/api/auth/register", { method: "POST", body: { email: "u4@x.com", name: "Four", password: "secret1" } });
+  const c = await makeUser("del@x.com", "Del");
   const del = await c("/api/auth/me", { method: "DELETE" });
   assert.equal(del.status, 200);
   const relog = client();
-  const r = await relog("/api/auth/login", { method: "POST", body: { email: "u4@x.com", password: "secret1" } });
+  const r = await relog("/api/auth/login", { method: "POST", body: { email: "del@x.com", password: "secret1" } });
   assert.equal(r.status, 401);
 });
 
 test("admin creates a user; that user can log in", async () => {
-  const admin = client();
-  await admin("/api/auth/login", { method: "POST", body: { email: "admin@bankota.app", password: "adminpass1" } });
+  const admin = await adminClient();
   const made = await admin("/api/admin/users", { method: "POST", body: { email: "added@x.com", name: "Added", password: "made1234", role: "user" } });
   assert.equal(made.status, 201);
   assert.equal(made.data.user.role, "user");
-  // duplicate email rejected
   const dup = await admin("/api/admin/users", { method: "POST", body: { email: "added@x.com", name: "Dup", password: "made1234" } });
   assert.equal(dup.status, 409);
-  // the created user can sign in
   const c = client();
   const login = await c("/api/auth/login", { method: "POST", body: { email: "added@x.com", password: "made1234" } });
   assert.equal(login.status, 200);
-  // non-admin cannot create users
   const r = await c("/api/admin/users", { method: "POST", body: { email: "x2@x.com", name: "No", password: "made1234" } });
   assert.equal(r.status, 403);
 });
 
+test("admin dashboard returns kpis, trend, leaderboard, activity", async () => {
+  const admin = await adminClient();
+  const { status, data } = await admin("/api/admin/dashboard");
+  assert.equal(status, 200);
+  assert.ok(data.kpis && typeof data.kpis.members === "number");
+  assert.equal(data.trend.length, 14);
+  assert.ok(Array.isArray(data.leaderboard));
+  assert.ok(Array.isArray(data.activity));
+  // the earlier Reader check-in should appear in the feed
+  assert.ok(data.activity.some((a) => a.title === "Read"));
+});
+
 test("last admin cannot delete themselves", async () => {
-  const admin = client();
-  await admin("/api/auth/login", { method: "POST", body: { email: "admin@bankota.app", password: "adminpass1" } });
+  const admin = await adminClient();
   const del = await admin("/api/auth/me", { method: "DELETE" });
   assert.equal(del.status, 400);
 });

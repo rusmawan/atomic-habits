@@ -57,21 +57,10 @@ const BREAK_ICONS = ["X", "Cookie", "Smartphone", "Cigarette", "Wine", "Leaf"];
 app.get("/healthz", (_req, res) => res.json({ ok: true }));
 
 // ---------- auth ----------
-app.post("/api/auth/register", (req, res) => {
-  const email = String(req.body.email || "").trim().toLowerCase();
-  const name = String(req.body.name || "").trim();
-  const password = String(req.body.password || "");
-  if (!isEmail(email)) return res.status(400).json({ error: "Enter a valid email" });
-  if (name.length < 1) return res.status(400).json({ error: "Tell us your name" });
-  if (password.length < 6) return res.status(400).json({ error: "Password needs at least 6 characters" });
-  if (db.prepare("SELECT 1 FROM users WHERE email = ?").get(email))
-    return res.status(409).json({ error: "That email is already registered" });
-  const info = db.prepare("INSERT INTO users (email, name, password_hash, role) VALUES (?,?,?, 'user')")
-    .run(email, name, bcrypt.hashSync(password, 10));
-  const user = db.prepare("SELECT * FROM users WHERE id = ?").get(info.lastInsertRowid);
-  setAuthCookie(res, signToken(user));
-  res.status(201).json({ user: publicUser(user) });
-});
+// Public self-registration is disabled — this is a private family app; accounts
+// are created by an admin (POST /api/admin/users).
+app.post("/api/auth/register", (_req, res) =>
+  res.status(403).json({ error: "Sign-up is disabled — ask your admin to create an account" }));
 
 app.post("/api/auth/login", (req, res) => {
   const email = String(req.body.email || "").trim().toLowerCase();
@@ -126,7 +115,7 @@ app.post("/api/habits/:id/toggle", auth, (req, res) => {
   if (day > today()) return res.status(400).json({ error: "Can't check off a future day" });
   const existing = db.prepare("SELECT 1 FROM logs WHERE user_id = ? AND habit_id = ? AND day = ?").get(req.user.id, id, day);
   if (existing) db.prepare("DELETE FROM logs WHERE user_id = ? AND habit_id = ? AND day = ?").run(req.user.id, id, day);
-  else db.prepare("INSERT INTO logs (user_id, habit_id, day) VALUES (?,?,?)").run(req.user.id, id, day);
+  else db.prepare("INSERT INTO logs (user_id, habit_id, day, created_at) VALUES (?,?,?,?)").run(req.user.id, id, day, new Date().toISOString());
   res.json({ habit: decorateHabit(db.prepare("SELECT * FROM habits WHERE id = ?").get(id), req.user.id) });
 });
 
@@ -279,6 +268,49 @@ app.get("/api/admin/progress", auth, adminOnly, (_req, res) => {
     return { id: u.id, name: u.name, email: u.email, total: good.length, done: doneToday };
   });
   res.json({ users: rows });
+});
+
+// Rich admin overview: KPIs, 14-day completion trend, family leaderboard, activity feed.
+app.get("/api/admin/dashboard", auth, adminOnly, (_req, res) => {
+  const users = db.prepare("SELECT * FROM users ORDER BY name").all();
+  const t = today();
+
+  // build-habit completion per user (today) + best streak + total check-ins
+  let totalBuildToday = 0, doneBuildToday = 0;
+  const leaderboard = users.map((u) => {
+    const good = habitsForUser(u.id).filter((h) => h.type === "build");
+    const done = good.filter((h) => db.prepare("SELECT 1 FROM logs WHERE user_id=? AND habit_id=? AND day=?").get(u.id, h.id, t)).length;
+    totalBuildToday += good.length; doneBuildToday += done;
+    const best = Math.max(0, ...habitsForUser(u.id).map((h) => streakFor(u.id, h.id)));
+    const checkins = db.prepare("SELECT COUNT(*) c FROM logs WHERE user_id = ?").get(u.id).c;
+    return { id: u.id, name: u.name, role: u.role, done, total: good.length, bestStreak: best, checkins };
+  }).sort((a, b) => b.bestStreak - a.bestStreak || b.done - a.done);
+
+  // 14-day family completion trend (build habits)
+  const trend = [];
+  let day = t;
+  for (let i = 0; i < 14; i++) {
+    const done = db.prepare(`SELECT COUNT(*) c FROM logs l JOIN habits h ON h.id=l.habit_id WHERE h.type='build' AND l.day=?`).get(day).c;
+    trend.unshift({ day, done, total: totalBuildToday });
+    day = dateMinus(day, 1);
+  }
+
+  // recent check-in activity
+  const activity = db.prepare(`
+    SELECT l.day, l.created_at AS at, u.name AS user, h.title, h.type
+    FROM logs l JOIN users u ON u.id = l.user_id JOIN habits h ON h.id = l.habit_id
+    ORDER BY COALESCE(l.created_at, l.day) DESC, l.id DESC LIMIT 20`).all();
+
+  res.json({
+    kpis: {
+      members: users.length,
+      habits: db.prepare("SELECT COUNT(*) c FROM habits WHERE archived=0").get().c,
+      checkinsToday: db.prepare("SELECT COUNT(*) c FROM logs WHERE day = ?").get(t).c,
+      completionToday: totalBuildToday ? Math.round((doneBuildToday / totalBuildToday) * 100) : 0,
+      doneBuildToday, totalBuildToday,
+    },
+    trend, leaderboard, activity,
+  });
 });
 
 // One user's habits + streaks (admin drill-down).

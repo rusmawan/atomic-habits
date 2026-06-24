@@ -91,6 +91,8 @@ const migrations = [
     CREATE INDEX IF NOT EXISTS idx_assign_habit ON assignments(habit_id);
     CREATE INDEX IF NOT EXISTS idx_logs_user_habit ON logs(user_id, habit_id);
   `),
+  // 3 — record when each check-in happened (for the admin activity feed).
+  () => db.exec(`ALTER TABLE logs ADD COLUMN created_at TEXT;`),
 ];
 
 (function migrate() {

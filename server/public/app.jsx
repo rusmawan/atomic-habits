@@ -59,15 +59,12 @@ function Spinner() { return <div className="bk-center" style={{ minHeight: 240 }
 
 /* ---------------- Auth screen ---------------- */
 function AuthScreen({ onAuthed }) {
-  const [mode, setMode] = useState("login");
-  const [email, setEmail] = useState(""); const [name, setName] = useState(""); const [password, setPassword] = useState("");
+  const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   async function submit(e) {
     e.preventDefault(); setErr(""); setBusy(true);
     try {
-      const path = mode === "login" ? "/auth/login" : "/auth/register";
-      const body = mode === "login" ? { email, password } : { email, name, password };
-      const { user } = await api(path, { method: "POST", body });
+      const { user } = await api("/auth/login", { method: "POST", body: { email, password } });
       onAuthed(user);
     } catch (e) { setErr(e.message); } finally { setBusy(false); }
   }
@@ -79,19 +76,15 @@ function AuthScreen({ onAuthed }) {
           <p style={{ color: "var(--text-muted)", marginTop: 14, fontSize: "var(--text-md)" }}>Build good habits, break bad ones.<br />One small win at a time.</p>
         </div>
         <Card pad="lg" elevation="md">
-          <h1 style={{ fontSize: "var(--text-2xl)", margin: "0 0 4px" }}>{mode === "login" ? "Welcome back" : "Create your account"}</h1>
-          <p style={{ color: "var(--text-muted)", margin: "0 0 var(--s-5)", fontSize: "var(--text-sm)" }}>{mode === "login" ? "Sign in to keep your streaks going." : "Make it tiny. Make it daily."}</p>
+          <h1 style={{ fontSize: "var(--text-2xl)", margin: "0 0 4px" }}>Welcome back</h1>
+          <p style={{ color: "var(--text-muted)", margin: "0 0 var(--s-5)", fontSize: "var(--text-sm)" }}>Sign in to keep your streaks going.</p>
           <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: "var(--s-4)" }}>
-            {mode === "register" && <Input label="Your name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Rushmun" autoComplete="name" />}
             <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
-            <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoComplete={mode === "login" ? "current-password" : "new-password"} />
+            <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoComplete="current-password" />
             {err && <div style={{ color: "var(--reduce)", fontSize: "var(--text-sm)", fontWeight: 600 }}>{err}</div>}
-            <Button type="submit" variant="primary" fullWidth disabled={busy}>{busy ? "One moment…" : mode === "login" ? "Sign in" : "Create account"}</Button>
+            <Button type="submit" variant="primary" fullWidth disabled={busy}>{busy ? "One moment…" : "Sign in"}</Button>
           </form>
-          <div style={{ textAlign: "center", marginTop: "var(--s-5)", fontSize: "var(--text-sm)", color: "var(--text-muted)" }}>
-            {mode === "login" ? "New to Ban Kota? " : "Already have an account? "}
-            <button onClick={() => { setMode(mode === "login" ? "register" : "login"); setErr(""); }} style={{ background: "none", border: "none", color: "var(--brand-500)", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", fontSize: "inherit" }}>{mode === "login" ? "Create one" : "Sign in"}</button>
-          </div>
+          <p style={{ textAlign: "center", marginTop: "var(--s-5)", fontSize: "var(--text-xs)", color: "var(--text-faint)" }}>Private family tracker — accounts are created by your admin.</p>
         </Card>
         <p style={{ textAlign: "center", color: "var(--text-faint)", fontSize: "var(--text-xs)", marginTop: "var(--s-5)" }}>Small habits, repeated daily, compound into remarkable results.</p>
       </div>
@@ -436,6 +429,115 @@ function HabitDialog({ open, onClose, onSave, editing, users }) {
   );
 }
 
+/* ---------------- Admin: dashboard ---------------- */
+function relTime(at, day) {
+  const d = at ? new Date(at) : new Date(day + "T12:00:00");
+  const s = (Date.now() - d.getTime()) / 1000;
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.floor(s / 60) + "m ago";
+  if (s < 86400) return Math.floor(s / 3600) + "h ago";
+  const days = Math.floor(s / 86400);
+  return days < 7 ? days + "d ago" : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+function TrendChart({ data }) {
+  const W = 720, H = 160, pad = 22, n = data.length;
+  const bw = (W - pad * 2) / n;
+  const pct = (d) => (d.total ? d.done / d.total : 0);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: "block", overflow: "visible" }} preserveAspectRatio="xMidYMid meet">
+      {[0, 0.5, 1].map((g) => { const y = pad + (H - pad * 2) * (1 - g); return <line key={g} x1={pad} x2={W - pad} y1={y} y2={y} stroke="var(--border-subtle)" strokeWidth="1" />; })}
+      {data.map((d, i) => {
+        const r = pct(d), h = Math.max(2, (H - pad * 2) * r);
+        const x = pad + i * bw + bw * 0.18, w = bw * 0.64, y = H - pad - h;
+        const full = d.total > 0 && d.done >= d.total;
+        return (
+          <g key={d.day}>
+            <rect x={x} y={y} width={w} height={h} rx="3" fill={full ? "var(--positive)" : r > 0 ? "color-mix(in srgb, var(--positive) 55%, white)" : "var(--surface-sunken)"}>
+              <title>{d.day}: {d.done}/{d.total}</title>
+            </rect>
+            {(i % 2 === 0) && <text x={x + w / 2} y={H - 6} textAnchor="middle" fontSize="9" fill="var(--text-faint)" fontFamily="var(--font-mono)">{d.day.slice(8)}</text>}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function AdminDashboard({ toast }) {
+  const [d, setD] = useState(null); const [loading, setLoading] = useState(true);
+  useEffect(() => { api("/admin/dashboard").then(setD).catch((e) => toast(e.message, "error")).finally(() => setLoading(false)); }, []);
+  if (loading) return <Spinner />;
+  if (!d) return null;
+  const k = d.kpis;
+  const medal = ["#f4a52a", "#b8b8c0", "#cd7f4d"];
+  return (
+    <div>
+      <PageHead eyebrow="Admin" title="Dashboard" sub="How the family is doing — at a glance." />
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "var(--s-4)", marginBottom: "var(--s-6)" }}>
+        <StatCard icon={<I.Activity size={22} />} tone="brand" label="Members" value={k.members} />
+        <StatCard icon={<I.Target size={22} />} tone="build" label="Active habits" value={k.habits} />
+        <StatCard icon={<I.Check size={22} />} tone="streak" label="Check-ins today" value={k.checkinsToday} />
+        <StatCard icon={<I.TrendingUp size={22} />} tone="build" label="Today's completion" value={k.completionToday + "%"} />
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "var(--s-5)", marginBottom: "var(--s-6)" }}>
+        <Card pad="md">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 14 }}>
+            <div className="bk-eyebrow">Completion · last 14 days</div>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-sm)", color: "var(--text-muted)" }}>{k.doneBuildToday}/{k.totalBuildToday} today</div>
+          </div>
+          <TrendChart data={d.trend} />
+        </Card>
+
+        <Card pad="md">
+          <div className="bk-eyebrow" style={{ marginBottom: 14 }}>Leaderboard</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {d.leaderboard.length === 0 && <div style={{ color: "var(--text-muted)", fontSize: "var(--text-sm)" }}>No members yet.</div>}
+            {d.leaderboard.map((u, i) => {
+              const pct = u.total ? Math.round((u.done / u.total) * 100) : 0;
+              return (
+                <div key={u.id} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <span style={{ width: 18, textAlign: "center", fontFamily: "var(--font-mono)", fontWeight: 700, color: i < 3 ? medal[i] : "var(--text-faint)", fontSize: "var(--text-sm)" }}>{i + 1}</span>
+                  <Avatar name={u.name} size={32} tone={u.role === "admin" ? "brand" : "build"} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 700, color: "var(--text-strong)", fontSize: "var(--text-sm)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{u.name}</div>
+                    <div style={{ height: 6, borderRadius: 999, background: "var(--surface-sunken)", overflow: "hidden", marginTop: 5 }}><div style={{ width: pct + "%", height: "100%", background: "var(--positive)" }} /></div>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 4, color: "var(--streak)", fontFamily: "var(--font-mono)", fontWeight: 700, fontSize: "var(--text-sm)" }}><I.Flame size={14} fill="var(--streak)" />{u.bestStreak}</div>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      </div>
+
+      <Card pad="md">
+        <div className="bk-eyebrow" style={{ marginBottom: 14 }}>Recent activity</div>
+        {d.activity.length === 0 ? <div style={{ color: "var(--text-muted)", fontSize: "var(--text-sm)" }}>No check-ins logged yet.</div> : (
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            {d.activity.map((a, i) => {
+              const build = a.type === "build";
+              return (
+                <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderTop: i ? "1px solid var(--border-subtle)" : "none" }}>
+                  <span style={{ width: 32, height: 32, flex: "none", borderRadius: "var(--r-full)", background: build ? "var(--positive-soft)" : "var(--reduce-soft)", color: build ? "var(--positive)" : "var(--reduce)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{build ? <I.Check size={16} /> : <I.Leaf size={16} />}</span>
+                  <div style={{ flex: 1, minWidth: 0, fontSize: "var(--text-sm)" }}>
+                    <strong style={{ color: "var(--text-strong)" }}>{a.user}</strong>
+                    <span style={{ color: "var(--text-muted)" }}>{build ? " completed " : " stayed safe from "}</span>
+                    <strong style={{ color: "var(--text-strong)" }}>{a.title}</strong>
+                  </div>
+                  <span style={{ color: "var(--text-faint)", fontSize: "var(--text-xs)", whiteSpace: "nowrap" }}>{relTime(a.at, a.day)}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
 /* ---------------- Admin: people & progress ---------------- */
 function StatCard({ icon, tone, label, value }) {
   const soft = { brand: "var(--brand-50)", streak: "var(--streak-soft)", build: "var(--positive-soft)", break: "var(--reduce-soft)" }[tone];
@@ -444,11 +546,11 @@ function StatCard({ icon, tone, label, value }) {
 }
 
 function AdminPeople({ user, toast }) {
-  const [users, setUsers] = useState([]); const [stats, setStats] = useState(null); const [progress, setProgress] = useState([]);
+  const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true); const [drill, setDrill] = useState(null); const [reset, setReset] = useState(null); const [addOpen, setAddOpen] = useState(false);
 
   const load = useCallback(async () => {
-    try { const [u, s, p] = await Promise.all([api("/admin/users"), api("/admin/stats"), api("/admin/progress")]); setUsers(u.users); setStats(s); setProgress(p.users); }
+    try { const u = await api("/admin/users"); setUsers(u.users); }
     catch (e) { toast(e.message, "error"); } finally { setLoading(false); }
   }, []);
   useEffect(() => { load(); }, []);
@@ -460,29 +562,8 @@ function AdminPeople({ user, toast }) {
   if (loading) return <Spinner />;
   return (
     <div>
-      <PageHead eyebrow="Admin" title="People & activity" sub="Manage who's on Ban Kota and keep an eye on momentum."
+      <PageHead eyebrow="Admin" title="People" sub="Create accounts and manage who's on Ban Kota."
         action={<Button variant="primary" icon={<I.Plus size={16} />} onClick={() => setAddOpen(true)}>Add member</Button>} />
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "var(--s-4)", marginBottom: "var(--s-7)" }}>
-        <StatCard icon={<I.Activity size={22} />} tone="brand" label="Members" value={stats.userCount} />
-        <StatCard icon={<I.Award size={22} />} tone="streak" label="Admins" value={stats.adminCount} />
-        <StatCard icon={<I.Target size={22} />} tone="build" label="Active habits" value={stats.habitCount} />
-        <StatCard icon={<I.Check size={22} />} tone="build" label="Check-ins today" value={stats.checkinsToday} />
-      </div>
-
-      {progress.length > 0 && (
-        <Card pad="md" style={{ marginBottom: "var(--s-7)" }}>
-          <div className="bk-eyebrow" style={{ marginBottom: 14 }}>Today's completion</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {progress.map((p) => { const pct = p.total ? Math.round((p.done / p.total) * 100) : 0; return (
-              <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <div style={{ width: 140, minWidth: 140, fontSize: "var(--text-sm)", fontWeight: 600, color: "var(--text-strong)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</div>
-                <div style={{ flex: 1, height: 10, borderRadius: 999, background: "var(--surface-sunken)", overflow: "hidden" }}><div style={{ width: pct + "%", height: "100%", background: "var(--positive)", transition: "width var(--dur)" }} /></div>
-                <div style={{ width: 56, textAlign: "right", fontFamily: "var(--font-mono)", fontSize: "var(--text-sm)", color: "var(--text-muted)" }}>{p.done}/{p.total}</div>
-              </div>
-            ); })}
-          </div>
-        </Card>
-      )}
 
       <Card pad="none" elevation="sm">
         <div style={{ overflowX: "auto" }}>
@@ -599,12 +680,14 @@ function App() {
   if (!user) return <AuthScreen onAuthed={(u) => { setUser(u); setView("today"); }} />;
 
   const isAdmin = user.role === "admin";
-  const nav = [["today", "Today", <I.Home size={19} />], ["progress", "Progress", <I.TrendingUp size={19} />]];
-  if (isAdmin) nav.push(["habits", "Habits", <I.Target size={19} />], ["people", "People", <I.Activity size={19} />]);
+  const nav = [["today", "Today", <I.Home size={19} />]];
+  if (isAdmin) nav.push(["dashboard", "Dashboard", <I.BarChart size={19} />], ["habits", "Habits", <I.Target size={19} />], ["people", "People", <I.Activity size={19} />]);
+  else nav.push(["progress", "Progress", <I.TrendingUp size={19} />]);
   nav.push(["settings", "Settings", <I.Settings size={19} />]);
 
   let page;
   if (view === "progress") page = <ProgressView user={user} toast={toast} />;
+  else if (view === "dashboard" && isAdmin) page = <AdminDashboard toast={toast} />;
   else if (view === "settings") page = <SettingsView user={user} setUser={setUser} theme={theme} setTheme={setTheme} toast={toast} onLoggedOut={() => { setUser(null); setView("today"); }} />;
   else if (view === "habits" && isAdmin) page = <AdminHabits toast={toast} />;
   else if (view === "people" && isAdmin) page = <AdminPeople user={user} toast={toast} />;
